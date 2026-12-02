@@ -91,18 +91,16 @@ class Builder extends \Illuminate\Database\Schema\Builder
      */
     public function getAllTables(): array
     {
-        $list = $this->connection->select(
-            $this->grammar->compileGetAllTables(),
-            [$this->connection->getDefaultSchema()]
-        );
-        return array_map(function($tableObject) {
-            $tableObject = (array)$tableObject;
-            return $tableObject['00001'];
-        }, $list);
+        $sql = $this->isIbmi() ? $this->grammar->compileGetAllIbmiTables() : $this->grammar->compileGetAllTables();
+        $list = $this->connection->select($sql, [$this->connection->getDefaultSchema()]);
+        return array_map(fn ($tableObject): string => $this->firstColumn($tableObject), $list);
     }
 
     /**
      * Drop all tables from the database.
+     *
+     * On Db2 for i the foreign keys are dropped first, so that table order and self-references do not matter.
+     * The other platforms keep the plain table loop.
      *
      * @return void
      *
@@ -110,10 +108,89 @@ class Builder extends \Illuminate\Database\Schema\Builder
      */
     public function dropAllTables(): void
     {
+        if ($this->isIbmi()) {
+            $this->dropAllIbmiForeignKeys();
+        }
+
         $tables = $this->getAllTables();
         foreach ($tables as $table)
         {
             $this->drop($table);
         }
+    }
+
+    /**
+     * Drop every foreign key of the default schema, reading the Db2 for i catalog.
+     *
+     * @return void
+     */
+    private function dropAllIbmiForeignKeys(): void
+    {
+        $foreignKeys = $this->connection->select(
+            $this->grammar->compileGetAllIbmiForeignKeys(),
+            [$this->connection->getDefaultSchema()]
+        );
+
+        foreach ($foreignKeys as $foreignKey) {
+            $foreignKey = array_change_key_case((array) $foreignKey, CASE_LOWER);
+            $this->connection->statement($this->grammar->compileDropConstraint(
+                $foreignKey['table_schema'],
+                $foreignKey['table_name'],
+                $foreignKey['constraint_name']
+            ));
+        }
+    }
+
+    /**
+     * Drop all views from the default schema.
+     *
+     * Supported on Db2 for i only; the other platforms keep Laravel's LogicException.
+     *
+     * @return void
+     *
+     * @throws LogicException
+     */
+    public function dropAllViews(): void
+    {
+        if (! $this->isIbmi()) {
+            parent::dropAllViews();
+
+            return;
+        }
+
+        $views = $this->connection->select(
+            $this->grammar->compileGetAllIbmiViews(),
+            [$this->connection->getDefaultSchema()]
+        );
+
+        foreach ($views as $view) {
+            $this->connection->statement($this->grammar->compileDropView($this->firstColumn($view)));
+        }
+    }
+
+    /**
+     * Tell whether the connection reaches Db2 for i, whose QSYS2 catalog the drop queries read.
+     *
+     * @return bool
+     */
+    private function isIbmi(): bool
+    {
+        return in_array($this->connection->getConfig('driver'), ['db2_ibmi_odbc', 'db2_ibmi_ibm'], true);
+    }
+
+    /**
+     * Read the only column of a catalog row.
+     *
+     * Db2 for i names an unaliased expression `00001`, and PDO::ATTR_CASE may change the case of an alias,
+     * so the value is taken by position rather than by name.
+     *
+     * @param  object|array  $row
+     * @return string
+     */
+    private function firstColumn(object|array $row): string
+    {
+        $values = array_values((array) $row);
+
+        return (string) $values[0];
     }
 }
