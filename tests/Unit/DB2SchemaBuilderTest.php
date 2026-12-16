@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use Easi\DB2\Database\DB2Connection;
+use Illuminate\Database\Eloquent\Model;
 use Tests\Unit\Helpers\FakePDO;
 
 function schemaBuilderTestConnection(array $rows): DB2Connection
@@ -38,6 +39,26 @@ describe('getColumnListing', function () {
 
         expect($builder->hasColumn('products', 'SKU'))->toBeTrue()
             ->and($builder->hasColumn('products', 'sku'))->toBeTrue();
+    });
+});
+
+describe('a model with $guarded', function () {
+    it('keeps lower-case attributes and still blocks guarded and unknown ones', function () {
+        $model = new class extends Model
+        {
+            protected $table = 'products';
+
+            protected $guarded = ['id'];
+
+            public function getConnection(): DB2Connection
+            {
+                return schemaBuilderTestConnection(columnRows(['ID', 'SKU', 'UNIT_PRICE']));
+            }
+        };
+
+        $model->fill(['id' => 1, 'sku' => 'A-100', 'unit_price' => 5, 'colour' => 'red']);
+
+        expect($model->getAttributes())->toBe(['sku' => 'A-100', 'unit_price' => 5]);
     });
 });
 
