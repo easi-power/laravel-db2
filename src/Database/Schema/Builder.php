@@ -43,9 +43,8 @@ class Builder extends \Illuminate\Database\Schema\Builder
             $table,
         ]);
 
-        return array_values(array_map(function($r) {
-            return $r->column_name;
-        }, $results));
+        // Lower case, like Eloquent attributes: the catalog stores folded names in upper case.
+        return array_values(array_map(fn ($r) => strtolower($r->column_name), $results));
     }
 
     /**
@@ -95,10 +94,7 @@ class Builder extends \Illuminate\Database\Schema\Builder
             $this->grammar->compileGetAllTables(),
             [$this->connection->getDefaultSchema()]
         );
-        return array_map(function($tableObject) {
-            $tableObject = (array)$tableObject;
-            return $tableObject['00001'];
-        }, $list);
+        return array_map(fn ($row) => strtolower($row->table_name), $list);
     }
 
     /**

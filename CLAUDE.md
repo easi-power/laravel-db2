@@ -46,6 +46,7 @@ When adding support for a new driver variant, you must touch all of: the driver-
 - **`insertGetId`** (`DB2Processor`): wraps the insert as `select <seq> from new table (<insert>)`, DB2's syntax for returning generated keys.
 - **Upsert** (`DB2Grammar::compileUpsert`): compiled as a `MERGE INTO ... USING (VALUES ...)` statement, with values cast (`cast(? as INT)` / `cast(? as CLOB)`).
 - **`DB2Connection` extras**: `setCurrentSchema()` / `resetCurrentSchema()` issue `SET SCHEMA`; `executeCommand()` runs IBM i CL commands via `CALL QSYS2.QCMDEXC(?)`.
+- **Lower case on the PHP side**: DB2 stores folded names in upper case, but everything handed to Laravel is lower case, like Eloquent attributes. Row keys follow the config's `PDO::ATTR_CASE` (`CASE_LOWER` in `config/db2.php`; keep it), and `getColumnListing`/`getAllTables` always lower-case their results. Eloquent's `$guarded` check compares that listing to attribute names, so an upper-case listing silently drops every attribute.
 - **Schema introspection** (`Schema\Builder`): `hasTable`/`getColumnListing` accept `schema.table` and split it, falling back to the connection's default schema. The schema grammar adds DB2 column modifiers like `ForColumn`, `Generated`, `StartWith`, `ImplicitlyHidden`.
 
 ## Queue driver
