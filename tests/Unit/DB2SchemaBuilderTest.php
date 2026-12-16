@@ -47,10 +47,19 @@ describe('getAllTables', function () {
 
         expect($connection->getSchemaBuilder()->getAllTables())->toBe(['test.products', 'test.orders']);
     });
+});
 
-    it('names the listed column so rows are not read by position', function () {
-        $sql = schemaBuilderTestConnection([])->getSchemaGrammar()->compileGetAllTables();
+// PDO::ATTR_CASE belongs to the consumer: CASE_NATURAL and CASE_UPPER hand back upper-case keys.
+describe('with upper-case row keys', function () {
+    it('lists the columns', function () {
+        $builder = schemaBuilderTestConnection([(object) ['COLUMN_NAME' => 'SKU']])->getSchemaBuilder();
 
-        expect($sql)->toContain('as table_name');
+        expect($builder->getColumnListing('products'))->toBe(['sku']);
+    });
+
+    it('lists the tables', function () {
+        $builder = schemaBuilderTestConnection([(object) ['TABLE_NAME' => 'TEST.PRODUCTS']])->getSchemaBuilder();
+
+        expect($builder->getAllTables())->toBe(['test.products']);
     });
 });

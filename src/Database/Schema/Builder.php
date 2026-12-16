@@ -44,7 +44,7 @@ class Builder extends \Illuminate\Database\Schema\Builder
         ]);
 
         // Lower case, like Eloquent attributes: the catalog stores folded names in upper case.
-        return array_values(array_map(fn ($r) => strtolower($r->column_name), $results));
+        return array_values(array_map(fn ($r) => strtolower($this->firstColumn($r)), $results));
     }
 
     /**
@@ -94,7 +94,7 @@ class Builder extends \Illuminate\Database\Schema\Builder
             $this->grammar->compileGetAllTables(),
             [$this->connection->getDefaultSchema()]
         );
-        return array_map(fn ($row) => strtolower($row->table_name), $list);
+        return array_map(fn ($row) => strtolower($this->firstColumn($row)), $list);
     }
 
     /**
@@ -111,5 +111,20 @@ class Builder extends \Illuminate\Database\Schema\Builder
         {
             $this->drop($table);
         }
+    }
+
+    /**
+     * Read the only column of a catalog row.
+     *
+     * Taken by position, since the consumer's PDO::ATTR_CASE decides the case of the keys.
+     *
+     * @param  object|array  $row
+     * @return string
+     */
+    private function firstColumn(object|array $row): string
+    {
+        $values = array_values((array) $row);
+
+        return (string) $values[0];
     }
 }
