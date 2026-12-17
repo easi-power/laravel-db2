@@ -16,17 +16,17 @@ function fakeCatalog(): FakePDO
     $pdo = new FakePDO();
     $pdo->resultsByQuery = [
         'qsys2.syscst' => [
-            (object) ['constraint_schema' => 'TEST', 'constraint_name' => 'orders_customer_fk', 'table_schema' => 'TEST', 'table_name' => 'orders'],
-            (object) ['constraint_schema' => 'TEST', 'constraint_name' => 'products_parent_fk', 'table_schema' => 'TEST', 'table_name' => 'products'],
+            (object) ['constraint_schema' => 'TEST', 'constraint_name' => 'ORDERS_CUSTOMER_FK', 'table_schema' => 'TEST', 'table_name' => 'ORDERS'],
+            (object) ['constraint_schema' => 'TEST', 'constraint_name' => 'PRODUCTS_PARENT_FK', 'table_schema' => 'TEST', 'table_name' => 'PRODUCTS'],
         ],
         "table_type in ('T', 'P')" => [
-            (object) ['00001' => 'TEST.orders'],
-            (object) ['00001' => 'TEST.customers'],
-            (object) ['00001' => 'TEST.products'],
+            (object) ['00001' => 'TEST.ORDERS'],
+            (object) ['00001' => 'TEST.CUSTOMERS'],
+            (object) ['00001' => 'TEST.PRODUCTS'],
         ],
         "table_type = 'V'" => [
-            (object) ['00001' => 'TEST.order_lines'],
-            (object) ['00001' => 'TEST.product_stock'],
+            (object) ['00001' => 'TEST.ORDER_LINES'],
+            (object) ['00001' => 'TEST.PRODUCT_STOCK'],
         ],
     ];
 
@@ -49,8 +49,8 @@ it('drops foreign keys before any table', function () {
     $statements = executedStatements($pdo);
 
     expect($statements)->toHaveCount(5)
-        ->and($statements[0])->toBe('alter table TEST.orders drop constraint orders_customer_fk')
-        ->and($statements[1])->toBe('alter table TEST.products drop constraint products_parent_fk')
+        ->and($statements[0])->toBe('alter table TEST.ORDERS drop constraint ORDERS_CUSTOMER_FK')
+        ->and($statements[1])->toBe('alter table TEST.PRODUCTS drop constraint PRODUCTS_PARENT_FK')
         ->and(array_slice($statements, 2))->each->toStartWith('drop table');
 });
 
@@ -58,7 +58,7 @@ it('does not drop a view as a table', function () {
     $pdo = fakeCatalog();
     makeSchemaConnection($pdo)->getSchemaBuilder()->dropAllTables();
 
-    $dropped = implode("\n", executedStatements($pdo));
+    $dropped = strtolower(implode("\n", executedStatements($pdo)));
 
     expect($dropped)->not->toContain('order_lines')
         ->and($dropped)->not->toContain('product_stock');
@@ -72,8 +72,8 @@ it('drops every view of the schema', function () {
     makeSchemaConnection($pdo)->getSchemaBuilder()->dropAllViews();
 
     expect(executedStatements($pdo))->toBe([
-        'drop view if exists TEST.order_lines',
-        'drop view if exists TEST.product_stock',
+        'drop view if exists TEST.ORDER_LINES',
+        'drop view if exists TEST.PRODUCT_STOCK',
     ]);
 });
 
@@ -101,13 +101,13 @@ it('reads the catalog whatever case PDO gives the column names', function () {
     $pdo = new FakePDO();
     $pdo->resultsByQuery = [
         'qsys2.syscst' => [
-            (object) ['CONSTRAINT_SCHEMA' => 'TEST', 'CONSTRAINT_NAME' => 'orders_customer_fk', 'TABLE_SCHEMA' => 'TEST', 'TABLE_NAME' => 'orders'],
+            (object) ['CONSTRAINT_SCHEMA' => 'TEST', 'CONSTRAINT_NAME' => 'ORDERS_CUSTOMER_FK', 'TABLE_SCHEMA' => 'TEST', 'TABLE_NAME' => 'ORDERS'],
         ],
         "table_type in ('T', 'P')" => [
-            (object) ['TABLE_NAME' => 'TEST.orders'],
+            (object) ['TABLE_NAME' => 'TEST.ORDERS'],
         ],
         "table_type = 'V'" => [
-            (object) ['VIEW_NAME' => 'TEST.order_lines'],
+            (object) ['VIEW_NAME' => 'TEST.ORDER_LINES'],
         ],
     ];
 
@@ -116,9 +116,9 @@ it('reads the catalog whatever case PDO gives the column names', function () {
     $schema->dropAllViews();
 
     expect(executedStatements($pdo))->toBe([
-        'alter table TEST.orders drop constraint orders_customer_fk',
+        'alter table TEST.ORDERS drop constraint ORDERS_CUSTOMER_FK',
         'drop table test.orders',
-        'drop view if exists TEST.order_lines',
+        'drop view if exists TEST.ORDER_LINES',
     ]);
 });
 
@@ -144,14 +144,14 @@ it('reads the Db2 for i catalog on both IBM i drivers', function (string $driver
     $schema->dropAllViews();
 
     expect(executedStatements($pdo))->toHaveCount(7)
-        ->and(executedStatements($pdo)[0])->toBe('alter table TEST.orders drop constraint orders_customer_fk');
+        ->and(executedStatements($pdo)[0])->toBe('alter table TEST.ORDERS drop constraint ORDERS_CUSTOMER_FK');
 })->with(['db2_ibmi_odbc', 'db2_ibmi_ibm']);
 
 it('keeps the information_schema table list and drops no foreign key on z/OS and Db2 LUW', function (string $driver) {
     $pdo = new FakePDO();
     $pdo->resultsByQuery = [
         'information_schema.tables' => [
-            (object) ['00001' => 'TEST.orders'],
+            (object) ['00001' => 'TEST.ORDERS'],
         ],
     ];
 
