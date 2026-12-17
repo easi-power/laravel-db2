@@ -48,30 +48,30 @@ class DB2ServiceProvider extends ServiceProvider
     {
         // get the configs
         $config = $this->app['config'];
-        $conns = is_array($config->get('db2.connections')) ? $config->get('db2.connections') : [];
+        $connections = is_array($config->get('db2.connections')) ? $config->get('db2.connections') : [];
 
         // Add my database configurations to the default set of configurations
-        $config->set('database.connections', array_merge($conns, $config->get('database.connections')));
+        $config->set('database.connections', array_merge($connections, $config->get('database.connections')));
 
         // Extend the connections with pdo_odbc and pdo_ibm drivers
-        $db2Connections = [];
-        foreach ($config->get('database.connections') as $conn => $connConfig) {
+        $db2ConnectionNames = [];
+        foreach ($config->get('database.connections') as $connectionName => $connectionConfig) {
             // Only use configurations that feature an "odbc", "ibm" or "odbczos" driver
-            if (isset($connConfig['driver']) && in_array($connConfig['driver'], [
+            if (isset($connectionConfig['driver']) && in_array($connectionConfig['driver'], [
                     'db2_ibmi_odbc',
                     'db2_ibmi_ibm',
                     'db2_zos_odbc',
                     'db2_expressc_odbc',
                 ])
             ) {
-                $db2Connections[] = $conn;
+                $db2ConnectionNames[] = $connectionName;
             }
         }
 
-        $extendManager = function (DatabaseManager $manager) use ($db2Connections): void {
-            foreach ($db2Connections as $conn) {
+        $extendManager = function (DatabaseManager $manager) use ($db2ConnectionNames): void {
+            foreach ($db2ConnectionNames as $connectionName) {
                 // Create a connector
-                $manager->extend($conn, function ($config, $name) {
+                $manager->extend($connectionName, function ($config, $name) {
                     $config['name'] = $name;
                     $connector = match ($config['driver']) {
                         'db2_expressc_odbc', 'db2_ibmi_odbc' => new ODBCConnector(),
@@ -79,9 +79,9 @@ class DB2ServiceProvider extends ServiceProvider
                         default => new IBMConnector(),
                     };
 
-                    $db2Connection = $connector->connect($config);
+                    $pdo = $connector->connect($config);
 
-                    return new DB2Connection($db2Connection, $config["database"], $config["prefix"], $config);
+                    return new DB2Connection($pdo, $config["database"], $config["prefix"], $config);
                 });
             }
 
