@@ -1108,12 +1108,15 @@ EOT;
     /**
      * Compile a drop view statement for a schema-qualified view name.
      *
+     * `if exists`, because Db2 for i drops every view built on the dropped one: a view listed before the wipe
+     * may already be gone when its turn comes. Db2 for i supports it from 7.3.
+     *
      * @param string $view
      *
      * @return string
      */
     public function compileDropView(string $view): string
     {
-        return 'drop view ' . $view;
+        return 'drop view if exists ' . $view;
     }
 }

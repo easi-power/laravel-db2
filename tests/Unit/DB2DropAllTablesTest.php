@@ -72,9 +72,16 @@ it('drops every view of the schema', function () {
     makeSchemaConnection($pdo)->getSchemaBuilder()->dropAllViews();
 
     expect(executedStatements($pdo))->toBe([
-        'drop view TEST.order_lines',
-        'drop view TEST.product_stock',
+        'drop view if exists TEST.order_lines',
+        'drop view if exists TEST.product_stock',
     ]);
+});
+
+it('goes on when a view was already dropped with the view it is built on', function () {
+    $pdo = fakeCatalog();
+    makeSchemaConnection($pdo)->getSchemaBuilder()->dropAllViews();
+
+    expect(executedStatements($pdo))->each->toStartWith('drop view if exists ');
 });
 
 it('reads the catalog of the default schema only', function () {
@@ -111,7 +118,7 @@ it('reads the catalog whatever case PDO gives the column names', function () {
     expect(executedStatements($pdo))->toBe([
         'alter table TEST.orders drop constraint orders_customer_fk',
         'drop table test.orders',
-        'drop view TEST.order_lines',
+        'drop view if exists TEST.order_lines',
     ]);
 });
 
