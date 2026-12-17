@@ -110,7 +110,7 @@ it('reads the catalog whatever case PDO gives the column names', function () {
 
     expect(executedStatements($pdo))->toBe([
         'alter table TEST.orders drop constraint orders_customer_fk',
-        'drop table TEST.orders',
+        'drop table test.orders',
         'drop view TEST.order_lines',
     ]);
 });
@@ -154,7 +154,7 @@ it('keeps the information_schema table list and drops no foreign key on z/OS and
 
     expect($tableQuery)->toContain("table_type = 'BASE TABLE'")
         ->and(implode("\n", $pdo->preparedQueries))->not->toContain('qsys2.')
-        ->and(executedStatements($pdo))->toBe(['drop table TEST.orders']);
+        ->and(executedStatements($pdo))->toBe(['drop table test.orders']);
 })->with(['db2_zos_odbc', 'db2_expressc_odbc']);
 
 it('leaves dropAllViews unsupported on z/OS and Db2 LUW', function (string $driver) {

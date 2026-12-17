@@ -1038,7 +1038,7 @@ EOT;
      */
     public function compileGetAllTables(): string
     {
-        return 'select trim(table_schema) || \'.\' || trim(table_name)
+        return 'select trim(table_schema) || \'.\' || trim(table_name) as table_name
                 from information_schema.tables
                 where table_schema = upper(?) and table_type = \'BASE TABLE\'';
     }
